@@ -1,0 +1,370 @@
+[
+    {
+        "id": "tab_buizenradio",
+        "type": "tab",
+        "label": "Buizenradio",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "ui_base_radio",
+        "type": "ui-base",
+        "name": "Mijn Buizenradio",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "navigationStyle": "none",
+        "titleBarStyle": "hidden"
+    },
+    {
+        "id": "ui_theme_radio",
+        "type": "ui-theme",
+        "name": "Vintage Hout",
+        "colors": {
+            "surface": "#261610",
+            "primary": "#ff9800",
+            "bgPage": "#140a07",
+            "groupBg": "#261610",
+            "groupOutline": "#5d4037"
+        },
+        "sizes": {
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "12px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "ui_page_radio",
+        "type": "ui-page",
+        "name": "Buizenradio",
+        "ui": "ui_base_radio",
+        "path": "/radio",
+        "icon": "radio",
+        "layout": "grid",
+        "theme": "ui_theme_radio",
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "ui_group_radio",
+        "type": "ui-group",
+        "name": "Buizenradio Display",
+        "page": "ui_page_radio",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": false,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "inject_start",
+        "type": "inject",
+        "z": "tab_buizenradio",
+        "name": "Laad zenders",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "file_read_zenders"
+            ]
+        ]
+    },
+    {
+        "id": "file_read_zenders",
+        "type": "file in",
+        "z": "tab_buizenradio",
+        "name": "Lees zenders.json",
+        "filename": "/home/peter/zenders.json",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 310,
+        "y": 100,
+        "wires": [
+            [
+                "json_parse"
+            ]
+        ]
+    },
+    {
+        "id": "json_parse",
+        "type": "json",
+        "z": "tab_buizenradio",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 470,
+        "y": 100,
+        "wires": [
+            [
+                "func_init_radio"
+            ]
+        ]
+    },
+    {
+        "id": "func_init_radio",
+        "type": "function",
+        "z": "tab_buizenradio",
+        "name": "Sla lijst op & stuur naar UI",
+        "func": "flow.set('zenders', msg.payload);\n\n// Zet de slider/dial range goed op basis van het aantal zenders\nlet maxIndex = msg.payload.length - 1;\n\nlet msgUI = {\n    topic: 'init',\n    payload: {\n        zenders: msg.payload,\n        index: 0,\n        volume: 50\n    }\n};\n\nreturn msgUI;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 100,
+        "wires": [
+            [
+                "c96ce57677151f38"
+            ]
+        ]
+    },
+    {
+        "id": "c96ce57677151f38",
+        "type": "ui-template",
+        "z": "tab_buizenradio",
+        "group": "ui_group_radio",
+        "page": "",
+        "ui": "",
+        "name": "Buizenradio Glasplaat & Speler",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "head": "",
+        "format": "<template>\n    <div class=\"radio-cabinet\" :class=\"{ 'radio-off': !isAan }\">\n        <div class=\"info-bar\">\n            <div class=\"info-box\">\n                <span class=\"label\">DATUM & TIJD</span>\n                <span class=\"value\">{{ datumTijd }}</span>\n            </div>\n            <div class=\"info-box center-box\">\n                <span class=\"label\">HUIDIGE ZENDER</span>\n                <span class=\"value station-highlight\">{{ isAan ? (huidigeZender.naam || 'Geen zender') : 'UITGESCHAKELD' }}</span>\n                <span class=\"sub-value\">{{ isAan ? statusTekst : 'Zet de schakelaar om voor geluid' }}</span>\n            </div>\n            <div class=\"info-box\">\n                <span class=\"label\">VOLUME</span>\n                <span class=\"value\">{{ isAan ? volume + '%' : '--' }}</span>\n            </div>\n        </div>\n\n        <div class=\"glass-dial\">\n            <div class=\"fm-scale-bar\">\n                <div class=\"scale-ticks\"></div>\n                <div class=\"scale-numbers\">\n                    <span v-for=\"freq in [88, 90, 92, 94, 96, 98, 100, 102, 104, 106]\" :key=\"freq\">\n                        {{ freq }}\n                    </span>\n                </div>\n            </div>\n            \n            <div class=\"stations-container\">\n                <div v-for=\"(zender, idx) in zenders\" :key=\"idx\" \n                     class=\"station-item\" \n                     :class=\"{ active: isAan && idx === huidigeIndex }\"\n                     @click=\"isAan && selecteerZender(idx)\">\n                    <span class=\"freq-num\">{{ berekenFrequentie(idx) }} MHz</span>\n                    <span class=\"station-name\">{{ zender.naam }}</span>\n                </div>\n            </div>\n\n            <div class=\"red-needle\" :style=\"{ left: naaldPositie + '%' }\">\n                <div class=\"needle-glow\"></div>\n            </div>\n        </div>\n\n        <div class=\"controls-section\">\n            <div class=\"knob-wrapper\">\n                <div class=\"knob-outer\" \n                     @mousedown=\"startDrag($event, 'volume')\" \n                     @touchstart.prevent=\"startDrag($event, 'volume')\">\n                    <div class=\"knob-body\" :style=\"{ transform: 'rotate(' + volumeHoek + 'deg)' }\">\n                        <div class=\"knob-cap\">\n                            <div class=\"knob-indicator\"></div>\n                        </div>\n                    </div>\n                </div>\n                <div class=\"knob-label\">VOLUME</div>\n            </div>\n\n                            <div class=\"speaker-grille\">\n                                <!-- Bovenste rij: Langwerpige EM84 Signaalbuis links, Gouden Embleem gecentreerd -->\n                <div class=\"grille-top-row\">\n                    <div class=\"em84-bezel\" title=\"Signaalindicator (EM84)\">\n                        <div class=\"em84-glass\" :class=\"{ 'em84-tuned': isTuned, 'em84-off': !isAan }\">\n                            <div class=\"em84-bar left-bar\"></div>\n                            <div class=\"em84-bar right-bar\"></div>\n                        </div>\n                    </div>\n\n                    <div class=\"grille-emblem\">PHILIPS • TUBE SOUND</div>\n\n                    <!-- Onzichtbaar vlakje rechts zodat het embleem exact in het midden blijft -->\n                    <div class=\"top-row-spacer\"></div>\n                </div>\n                \n                <!-- Rij met Weerbericht (links), Aan/Uit (midden) en Temperatuur (rechts) -->\n                <div class=\"grille-bottom-row\">\n                    <div class=\"mini-display\">\n    <span class=\"mini-label\">WEER • {{ weerPlaats }}</span>\n    <span class=\"mini-value\">{{ weerTekst }}</span>\n</div>\n\n<div class=\"power-switch-box\" @click=\"togglePower\" title=\"Aan / Uit\">\n    <div class=\"power-led\" :class=\"{ on: isAan }\"></div>\n    <div class=\"toggle-switch\" :class=\"{ on: isAan }\">\n        <div class=\"toggle-lever\"></div>\n    </div>\n    <span class=\"power-label\">{{ isAan ? 'AAN' : 'UIT' }}</span>\n</div>\n\n<div class=\"mini-display\">\n    <span class=\"mini-label\">TEMP • {{ weerPlaats }}</span>\n    <span class=\"mini-value\">{{ weerTemp }}</span>\n</div>\n\n                </div>\n            </div>\n\n            <div class=\"knob-wrapper\">\n                <div class=\"knob-outer\" \n                     @mousedown=\"startDrag($event, 'dial')\" \n                     @touchstart.prevent=\"startDrag($event, 'dial')\">\n                    <div class=\"knob-body\" :style=\"{ transform: 'rotate(' + dialHoek + 'deg)' }\">\n                        <div class=\"knob-cap\">\n                            <div class=\"knob-indicator\"></div>\n                        </div>\n                    </div>\n                </div>\n                <div class=\"knob-label\">AFSTEMMEN (DIAL)</div>\n            </div>\n        </div>\n\n        <audio ref=\"audioPlayer\" preload=\"none\" @playing=\"onAudioPlaying\" @waiting=\"onAudioWaiting\"></audio>\n    </div>\n</template>\n\n<script>\nexport default {\n    data() {\n        return {\n            isAan: true,\n            zenders: [],\n            huidigeIndex: 0,\n            dialWaarde: 0,\n            volume: 50,\n            datumTijd: '',\n            statusTekst: 'Klik op een zender om te starten',\n            weerPlaats: 'TWIJZEL',\n            weerTekst: 'Laden...',\n            weerTemp: '-- °C',\n            timer: null,\n            secondenTeller: 0,\n            actieveKnop: null,\n            startY: 0,\n            startWaarde: 0\n        }\n    },\n    computed: {\n        huidigeZender() {\n            if (this.zenders.length > 0 && this.zenders[this.huidigeIndex]) {\n                return this.zenders[this.huidigeIndex];\n            }\n            return { naam: 'Laden...', url: '' };\n        },\n        naaldPositie() {\n            return 8 + (this.dialWaarde / 100) * 84;\n        },\n        volumeHoek() {\n            return -135 + (this.volume / 100) * 270;\n        },\n                dialHoek() {\n            return -135 + (this.dialWaarde / 100) * 270;\n        },\n        isTuned() {\n            return this.isAan && (this.statusTekst.indexOf('ON AIR') !== -1 || this.statusTekst.indexOf('♪') !== -1);\n        }\n\n    },\n    watch: {\n        msg: function(newVal) {\n            if (!newVal) return;\n            if (newVal.topic === 'init' && newVal.payload && newVal.payload.zenders) {\n                this.zenders = newVal.payload.zenders;\n                this.huidigeIndex = 0;\n                this.dialWaarde = 0;\n                this.speelAf();\n            }\n            if (newVal.topic === 'now_playing' && this.isAan) {\n                this.statusTekst = newVal.payload;\n            }\n            if (newVal.topic === 'weer' && newVal.payload) {\n                this.weerPlaats = newVal.payload.plaats || 'TWIJZEL';\n                this.weerTekst = newVal.payload.tekst;\n                this.weerTemp = newVal.payload.temp;\n            }\n        }\n    },\n    methods: {\n        togglePower() {\n            this.isAan = !this.isAan;\n            var player = this.$refs.audioPlayer;\n            if (!this.isAan) {\n                if (player) {\n                    player.pause();\n                    player.src = '';\n                }\n                this.statusTekst = 'Uitgeschakeld';\n            } else {\n                this.speelAf();\n            }\n        },\n        berekenFrequentie(idx) {\n            if (this.zenders.length <= 1) return '97.0';\n            var freq = 88 + (idx / (this.zenders.length - 1)) * (106 - 88);\n            return freq.toFixed(1);\n        },\n        onAudioPlaying() {\n            if (this.isAan) {\n                this.statusTekst = '● ON AIR';\n            }\n        },\n        onAudioWaiting() {\n            if (this.isAan) {\n                this.statusTekst = 'Verbinden...';\n            }\n        },\n        selecteerZender(idx) {\n            if (!this.isAan) return;\n            if (idx >= 0 && idx < this.zenders.length) {\n                this.huidigeIndex = idx;\n                this.dialWaarde = this.zenders.length > 1 ? (idx / (this.zenders.length - 1)) * 100 : 50;\n                this.speelAf();\n            }\n        },\n        startDrag(event, knopType) {\n            if (!this.isAan) return;\n            this.actieveKnop = knopType;\n            this.startY = event.type.indexOf('mouse') !== -1 ? event.clientY : event.touches[0].clientY;\n            this.startWaarde = knopType === 'volume' ? this.volume : this.dialWaarde;\n\n            window.addEventListener('mousemove', this.onDrag);\n            window.addEventListener('mouseup', this.stopDrag);\n            window.addEventListener('touchmove', this.onDrag);\n            window.addEventListener('touchend', this.stopDrag);\n        },\n        onDrag(event) {\n            if (!this.actieveKnop || !this.isAan) return;\n            var huidigeY = event.type.indexOf('mouse') !== -1 ? event.clientY : event.touches[0].clientY;\n            var verschil = (this.startY - huidigeY) * 0.7;\n            var nieuweWaarde = Math.min(100, Math.max(0, Math.round(this.startWaarde + verschil)));\n\n            if (this.actieveKnop === 'volume') {\n                this.volume = nieuweWaarde;\n                if (this.$refs.audioPlayer) {\n                    this.$refs.audioPlayer.volume = this.volume / 100;\n                }\n            } else if (this.actieveKnop === 'dial') {\n                this.dialWaarde = nieuweWaarde;\n                if (this.zenders.length > 0) {\n                    var idx = Math.round((this.dialWaarde / 100) * (this.zenders.length - 1));\n                    if (idx !== this.huidigeIndex) {\n                        this.huidigeIndex = idx;\n                        this.speelAf();\n                    }\n                }\n            }\n        },\n        stopDrag() {\n            this.actieveKnop = null;\n            window.removeEventListener('mousemove', this.onDrag);\n            window.removeEventListener('mouseup', this.stopDrag);\n            window.removeEventListener('touchmove', this.onDrag);\n            window.removeEventListener('touchend', this.stopDrag);\n        },\n        speelAf() {\n            if (!this.isAan) return;\n            var player = this.$refs.audioPlayer;\n            var self = this;\n            if (player && this.huidigeZender.url) {\n                this.send({ payload: this.huidigeZender.url });\n                this.statusTekst = 'Verbinden...';\n                player.pause();\n                player.src = this.huidigeZender.url;\n                player.volume = this.volume / 100;\n                var playPromise = player.play();\n                if (playPromise !== undefined) {\n                    playPromise.catch(function() {\n                        self.statusTekst = 'Klik op zender om te starten';\n                    });\n                }\n            }\n        },\n        updateKlok() {\n            var nu = new Date();\n            var dag = nu.toLocaleDateString('nl-NL', { weekday: 'short', day: '2-digit', month: 'short' });\n            var tijd = nu.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });\n            this.datumTijd = dag + ' ' + tijd;\n\n            if (!this.isAan) return;\n\n            this.secondenTeller++;\n            if (this.secondenTeller >= 10) {\n                this.secondenTeller = 0;\n                var player = this.$refs.audioPlayer;\n                if (player && !player.paused && this.huidigeZender.url) {\n                    this.send({ payload: this.huidigeZender.url });\n                }\n            }\n        }\n    },\n    mounted() {\n        this.updateKlok();\n        this.timer = setInterval(this.updateKlok, 1000);\n    },\n    beforeUnmount() {\n        clearInterval(this.timer);\n        this.stopDrag();\n    }\n}\n</script>\n\n<style scoped>\n.radio-cabinet {\n    background: linear-gradient(145deg, #4e342e, #1b0f0a);\n    border: 8px solid #5d4037;\n    border-radius: 20px;\n    padding: 20px;\n    box-shadow: inset 0 0 35px rgba(0,0,0,0.9), 0 12px 30px rgba(0,0,0,0.7);\n    font-family: 'Courier New', Courier, monospace;\n    color: #ffe0b2;\n    user-select: none;\n}\n.info-bar {\n    display: flex;\n    justify-content: space-between;\n    gap: 15px;\n    margin-bottom: 18px;\n}\n.info-box {\n    background: #120905;\n    border: 2px solid #8d6e63;\n    border-radius: 8px;\n    padding: 8px 12px;\n    flex: 1;\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    justify-content: center;\n    box-shadow: inset 0 0 10px rgba(255, 152, 0, 0.2);\n    transition: all 0.8s ease;\n}\n.center-box {\n    flex: 2;\n    border-color: #ffb74d;\n}\n.label {\n    font-size: 0.75rem;\n    color: #bcaaa4;\n    letter-spacing: 1px;\n    margin-bottom: 3px;\n}\n.value {\n    font-size: 1.35rem;\n    font-weight: bold;\n    color: #ffcc80;\n    text-shadow: 0 0 8px rgba(255, 167, 38, 0.6);\n    transition: all 0.8s ease;\n}\n.station-highlight {\n    font-size: 1.75rem;\n    color: #fff3e0;\n}\n.sub-value {\n    font-size: 1.05rem;\n    color: #ff9800;\n    margin-top: 4px;\n    transition: all 0.8s ease;\n}\n\n/* --- UIT-STAND --- */\n.radio-off .info-box {\n    box-shadow: none;\n    border-color: #4e342e;\n}\n.radio-off .value,\n.radio-off .station-highlight,\n.radio-off .sub-value {\n    color: #5d4037;\n    text-shadow: none;\n}\n.radio-off .glass-dial {\n    background: radial-gradient(ellipse at center, #3b2a1e 0%, #241710 70%, #140c08 100%);\n    box-shadow: inset 0 0 50px rgba(0,0,0,0.95);\n    border-color: #6d4c41;\n}\n.radio-off .station-item {\n    color: #140c08;\n    cursor: default;\n}\n.radio-off .red-needle {\n    background-color: #6b1414;\n    box-shadow: none;\n}\n.radio-off .mini-display {\n    background: #060b14;\n    border-color: #1c2833;\n    box-shadow: none;\n}\n.radio-off .mini-label,\n.radio-off .mini-value {\n    color: #2c3e50;\n    text-shadow: none;\n}\n.radio-off .speaker-grille {\n    filter: brightness(0.45);\n}\n.radio-off .power-switch-box {\n    filter: brightness(2.1);\n}\n.radio-off .knob-outer,\n.radio-off .knob-label {\n    filter: brightness(0.55);\n}\n\n/* --- GLASPLAAT --- */\n.glass-dial {\n    position: relative;\n    height: 150px;\n    background: radial-gradient(ellipse at center, #ffb74d 0%, #e65100 70%, #3e2723 100%);\n    border: 4px solid #d7ccc8;\n    border-radius: 10px;\n    box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 0 20px rgba(255, 152, 0, 0.4);\n    overflow: hidden;\n    display: flex;\n    align-items: center;\n    margin-bottom: 22px;\n    transition: all 1.2s ease;\n}\n.fm-scale-bar {\n    position: absolute;\n    top: 4px;\n    left: 6%;\n    right: 6%;\n    z-index: 1;\n}\n.scale-ticks {\n    height: 10px;\n    background-image: repeating-linear-gradient(to right, #211005 0px, #211005 2px, transparent 2px, transparent 14px);\n    opacity: 0.65;\n}\n.scale-numbers {\n    display: flex;\n    justify-content: space-between;\n    font-size: 0.7rem;\n    font-weight: bold;\n    color: #2c1406;\n    margin-top: 2px;\n    opacity: 0.85;\n}\n.stations-container {\n    display: flex;\n    justify-content: space-between;\n    width: 86%;\n    margin: 22px auto 0 auto;\n    z-index: 2;\n}\n.station-item {\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    text-align: center;\n    color: #2c1406;\n    font-weight: bold;\n    transition: all 0.3s ease;\n    transform: rotate(-10deg);\n    cursor: pointer;\n}\n.station-item.active {\n    color: #ffffff;\n    text-shadow: 0 0 10px #000000, 0 0 5px #ffeb3b;\n    transform: rotate(-10deg) scale(1.15);\n}\n.freq-num {\n    font-size: 0.65rem;\n    opacity: 0.85;\n}\n.station-name {\n    font-size: 0.85rem;\n    margin-top: 3px;\n}\n.red-needle {\n    position: absolute;\n    top: 0;\n    bottom: 0;\n    width: 4px;\n    background-color: #d50000;\n    box-shadow: 0 0 12px #ff1744, 0 0 4px #ffffff;\n    z-index: 3;\n    transition: left 0.1s ease-out, background-color 1s ease, box-shadow 1s ease;\n}\n\n/* --- KNOPPEN, WEER & TUIMELSCHAKELAAR --- */\n.controls-section {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 20px;\n    padding: 5px 15px;\n}\n.knob-wrapper {\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    gap: 8px;\n}\n.knob-outer {\n    width: 130px;\n    height: 130px;\n    border-radius: 50%;\n    background: radial-gradient(circle, #d7ccc8 0%, #8d6e63 100%);\n    padding: 8px;\n    box-shadow: 0 8px 15px rgba(0,0,0,0.8), inset 0 2px 4px rgba(255,255,255,0.5);\n    cursor: ns-resize;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n.knob-body {\n    width: 100%;\n    height: 100%;\n    border-radius: 50%;\n    background: repeating-conic-gradient(from 0deg, #2b1810 0deg 10deg, #1a0d08 10deg 20deg);\n    box-shadow: inset 0 0 10px rgba(0,0,0,0.9);\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    position: relative;\n}\n.knob-cap {\n    width: 68%;\n    height: 68%;\n    border-radius: 50%;\n    background: radial-gradient(circle at 30% 30%, #ffe0b2, #b8860b 80%, #5d4037 100%);\n    box-shadow: 0 2px 5px rgba(0,0,0,0.8);\n    position: relative;\n}\n.knob-indicator {\n    position: absolute;\n    top: 6px;\n    left: 50%;\n    transform: translateX(-50%);\n    width: 4px;\n    height: 16px;\n    background-color: #d50000;\n    border-radius: 2px;\n    box-shadow: 0 0 4px rgba(0,0,0,0.6);\n}\n.knob-label {\n    font-size: 0.8rem;\n    font-weight: bold;\n    color: #ffcc80;\n    letter-spacing: 1px;\n    text-shadow: 0 1px 3px rgba(0,0,0,0.8);\n}\n.speaker-grille {\n    flex: 1;\n    height: 260px;\n    border-radius: 12px;\n    border: 3px solid #6d4c41;\n    background-color: #3a2316;\n    background-image: \n        repeating-linear-gradient(45deg, rgba(161, 114, 73, 0.28) 0px, rgba(161, 114, 73, 0.28) 2px, transparent 2px, transparent 6px),\n        repeating-linear-gradient(-45deg, rgba(93, 58, 34, 0.45) 0px, rgba(93, 58, 34, 0.45) 2px, transparent 2px, transparent 6px),\n        repeating-linear-gradient(0deg, rgba(28, 15, 8, 0.5) 0px, rgba(28, 15, 8, 0.5) 1px, transparent 1px, transparent 4px);\n    box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.85), inset 0 2px 6px rgba(255, 224, 178, 0.12);\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    justify-content: space-between;\n    padding: 18px 16px;\n}\n\n.grille-emblem {\n    background: linear-gradient(180deg, #ffd54f, #b8860b);\n    color: #211005;\n    font-weight: bold;\n    font-size: 0.72rem;\n    padding: 3px 12px;\n    border-radius: 4px;\n    border: 1px solid #fff8e1;\n    box-shadow: 0 3px 6px rgba(0,0,0,0.8);\n    letter-spacing: 2px;\n}\n.grille-bottom-row {\n    display: flex;\n    flex-direction: row;\n    align-items: center;\n    justify-content: space-between;\n    width: 100%;\n    gap: 10px;\n}\n.mini-display {\n    background: radial-gradient(ellipse at center, #0a244d 0%, #041026 85%, #020814 100%);\n    border: 2px solid #133874;\n    border-radius: 8px;\n    padding: 5px 10px;\n    flex: 1;\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    justify-content: center;\n    box-shadow: inset 0 0 12px rgba(0, 145, 234, 0.45), 0 0 10px rgba(41, 98, 255, 0.35), 0 3px 6px rgba(0,0,0,0.8);\n    transition: all 0.8s ease;\n}\n.mini-label {\n    font-size: 0.72rem;\n    font-weight: bold;\n    color: #82b1ff;\n    letter-spacing: 1px;\n    margin-bottom: 2px;\n    transition: all 0.8s ease;\n}\n.mini-value {\n    font-size: 1.15rem;\n    font-weight: bold;\n    color: #e3f2fd;\n    text-shadow: 0 0 8px rgba(64, 196, 255, 0.85);\n    white-space: nowrap;\n    transition: all 0.8s ease;\n}\n.power-switch-box {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n    background: #1b0f0a;\n    border: 2px solid #8d6e63;\n    padding: 6px 12px;\n    border-radius: 20px;\n    cursor: pointer;\n    box-shadow: 0 3px 8px rgba(0,0,0,0.8);\n}\n.power-led {\n    width: 10px;\n    height: 10px;\n    border-radius: 50%;\n    background-color: #3e2723;\n    border: 1px solid #120905;\n    transition: all 0.4s ease;\n}\n.power-led.on {\n    background-color: #76ff03;\n    box-shadow: 0 0 8px #76ff03, 0 0 14px #64dd17;\n}\n.toggle-switch {\n    width: 34px;\n    height: 16px;\n    background: #3e2723;\n    border-radius: 10px;\n    position: relative;\n    border: 1px solid #bcaaa4;\n    transition: background 0.3s ease;\n}\n.toggle-switch.on {\n    background: #b8860b;\n}\n.toggle-lever {\n    width: 14px;\n    height: 14px;\n    border-radius: 50%;\n    background: radial-gradient(circle at 30% 30%, #ffffff, #bdbdbd);\n    position: absolute;\n    top: 0;\n    left: 0;\n    transition: left 0.25s ease;\n    box-shadow: 0 1px 3px rgba(0,0,0,0.8);\n}\n.toggle-switch.on .toggle-lever {\n    left: 18px;\n}\n.power-label {\n    font-size: 0.7rem;\n    font-weight: bold;\n    color: #ffe0b2;\n    letter-spacing: 1px;\n}\n.grille-top-row {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    width: 100%;\n}\n.top-row-spacer {\n    width: 110px;\n}\n\n/* --- LANGWERPIGE EM84 SIGNAALBUIS --- */\n.em84-bezel {\n    width: 110px;\n    height: 28px;\n    border-radius: 6px;\n    background: linear-gradient(180deg, #ffd54f 0%, #8d6e63 50%, #3e2723 100%);\n    padding: 3px;\n    box-shadow: 0 4px 10px rgba(0,0,0,0.85), inset 0 1px 2px rgba(255,255,255,0.6);\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n.em84-glass {\n    width: 100%;\n    height: 100%;\n    border-radius: 4px;\n    background: linear-gradient(180deg, #020d03 0%, #07260b 50%, #020d03 100%);\n    position: relative;\n    overflow: hidden;\n    box-shadow: inset 0 0 8px rgba(0,0,0,0.95);\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    transition: all 0.8s ease;\n}\n.em84-bar {\n    height: 42%;\n    width: 22%;\n    background: linear-gradient(180deg, #007e33 0%, #69f0ae 50%, #007e33 100%);\n    box-shadow: 0 0 4px #00c853;\n    opacity: 0.35;\n    transition: width 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.5s ease;\n}\n.left-bar {\n    border-radius: 0 2px 2px 0;\n}\n.right-bar {\n    border-radius: 2px 0 0 2px;\n}\n/* Stand wanneer ON AIR: smalle, subtiele fosforgroene lichtstreep */\n.em84-tuned .em84-bar {\n    width: 47.5%;\n    opacity: 0.8;\n    animation: em84Pulse 2.4s infinite ease-in-out;\n}\n.em84-tuned {\n    box-shadow: inset 0 0 8px rgba(0, 200, 83, 0.35), 0 0 6px rgba(0, 200, 83, 0.25);\n}\n/* Uit-stand */\n.em84-off .em84-bar {\n    width: 0%;\n    opacity: 0;\n}\n@keyframes em84Pulse {\n    0%, 100% { filter: brightness(0.9); }\n    50% { filter: brightness(1.08); }\n}\n\n</style>\n",
+        "noerr": 0,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 950,
+        "y": 100,
+        "wires": [
+            [
+                "exec_lees_metadata"
+            ]
+        ]
+    },
+    {
+        "id": "exec_lees_metadata",
+        "type": "exec",
+        "z": "tab_buizenradio",
+        "command": "curl -s -L -H \"Icy-MetaData: 1\"",
+        "addpay": "payload",
+        "append": "| head -c 80000",
+        "useSpawn": "false",
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Lees stream data",
+        "x": 370,
+        "y": 200,
+        "wires": [
+            [
+                "func_filter_titel"
+            ],
+            [],
+            []
+        ]
+    },
+    {
+        "id": "func_filter_titel",
+        "type": "function",
+        "z": "tab_buizenradio",
+        "name": "Filter StreamTitle",
+        "func": "var tekst = msg.payload.toString('latin1');\nvar match = tekst.match(/StreamTitle='([^']+)'/);\n\nif (match && match[1] && match[1].trim() !== '') {\n    return { topic: 'now_playing', payload: '♪ ' + match[1].trim() };\n}\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 610,
+        "y": 200,
+        "wires": [
+            [
+                "debug_zender_info",
+                "c96ce57677151f38"
+            ]
+        ]
+    },
+    {
+        "id": "debug_zender_info",
+        "type": "debug",
+        "z": "tab_buizenradio",
+        "name": "Debug Zenderinfo",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 990,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "inject_weer",
+        "type": "inject",
+        "z": "tab_buizenradio",
+        "name": "Weer check (elke 15 min)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "900",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 320,
+        "wires": [
+            [
+                "func_weer_url"
+            ]
+        ]
+    },
+    {
+        "id": "func_weer_url",
+        "type": "function",
+        "z": "tab_buizenradio",
+        "name": "Zet weer URL (Twijzel)",
+        "func": "msg.url = 'https://data.buienradar.nl/2.0/feed/json';\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 320,
+        "wires": [
+            [
+                "http_get_weer"
+            ]
+        ]
+    },
+    {
+        "id": "http_get_weer",
+        "type": "http request",
+        "z": "tab_buizenradio",
+        "name": "Haal weer op",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 610,
+        "y": 320,
+        "wires": [
+            [
+                "func_parse_weer"
+            ]
+        ]
+    },
+    {
+        "id": "func_parse_weer",
+        "type": "function",
+        "z": "tab_buizenradio",
+        "name": "Vertaal weer & temp",
+        "func": "try {\n    var stations = msg.payload.actual.stationmeasurements;\n    var gevonden = null;\n    for (var i = 0; i < stations.length; i++) {\n        if (stations[i].stationname && stations[i].stationname.indexOf('Leeuwarden') !== -1) {\n            gevonden = stations[i];\n            break;\n        }\n    }\n    if (gevonden) {\n        var temp = gevonden.temperature.toFixed(1) + ' °C';\n        var beschrijving = gevonden.weatherdescription || 'Bewolkt';\n        var icoon = '☁';\n        var descLower = beschrijving.toLowerCase();\n\n        if (descLower.indexOf('zon') !== -1 || descLower.indexOf('helder') !== -1) icoon = '☀';\n        else if (descLower.indexOf('licht bewolkt') !== -1 || descLower.indexOf('half bewolkt') !== -1) icoon = '⛅';\n        else if (descLower.indexOf('regen') !== -1 || descLower.indexOf('bui') !== -1) icoon = '🌧';\n        else if (descLower.indexOf('mist') !== -1) icoon = '🌫';\n        else if (descLower.indexOf('sneeuw') !== -1) icoon = '❄';\n\n        return {\n            topic: 'weer',\n            payload: {\n                plaats: 'TWIJZEL',\n                tekst: icoon + ' ' + beschrijving,\n                temp: temp\n            }\n        };\n    }\n} catch (e) {}\nreturn null;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 320,
+        "wires": [
+            [
+                "c96ce57677151f38",
+                "e6edc9dc1cd9378d"
+            ]
+        ]
+    },
+    {
+        "id": "e6edc9dc1cd9378d",
+        "type": "debug",
+        "z": "tab_buizenradio",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1020,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "506ec819f892c3d6",
+        "type": "ui-control",
+        "z": "tab_buizenradio",
+        "name": "",
+        "ui": "ui_base_radio",
+        "events": "change",
+        "outputs": 1,
+        "inputMode": "payload",
+        "actions": [],
+        "x": 120,
+        "y": 200,
+        "wires": [
+            [
+                "file_read_zenders",
+                "func_weer_url"
+            ]
+        ]
+    },
+    {
+        "id": "669a7594714df8ca",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.41.0"
+        }
+    }
+]
