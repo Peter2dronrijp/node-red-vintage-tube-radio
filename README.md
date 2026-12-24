@@ -37,3 +37,14 @@ A nostalgic, interactive vintage tube internet radio built in **Node-RED** using
 
 ]
 
+2. Import the Flow:
+	• Download flow.json from this repository.
+	• In Node-RED, go to Menu > Import and paste the contents of flow.json.
+	• Open the Lees zenders.json (file in) node and update the file path to match your username (e.g. /home/pi/zenders.json).
+3. Customize Weather (Optional):
+	• By default, the weather node fetches live Dutch KNMI weather data via Buienradar.
+	• International users can replace the URL in the Zet weer URL node with Open-Meteo using their own latitude and longitude.
+4. Deploy & Enjoy:
+	• Click Deploy and open http://<your-pi-ip>:1880/dashboard/radio in your browser (or fullscreen using Hermit on Android).
+
+🇳🇱 Dit project is ontwikkeld en getest op een Raspberry Pi 4 en een Samsung Galaxy Tab S6 (10.5"). Veel luisterplezier!
