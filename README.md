@@ -1,11 +1,11 @@
-# node-red-vintage-tube-radio
+[zenders.json](https://github.com/user-attachments/files/36840619/zenders.json)# node-red-vintage-tube-radio
 A retro vintage tube internet radio built with Node-RED Dashboard 2.0, featuring an illuminated 88-106 MHz dial, rotary knobs, EM84 tuning indicator, live ICY metadata, and weather display.
 
 # 📻 Node-RED Vintage Tube Radio (Dashboard 2.0)
 
 A nostalgic, interactive vintage tube internet radio built in **Node-RED** using **Dashboard 2.0 (`@flowfuse/node-red-dashboard`)**. Designed for a 10-inch tablet (landscape) connected to a soundbar, running on a Raspberry Pi 4.
 
-![Vintage Tube Radio Screenshot](screenshot.png)
+<img width="2496" height="988" alt="Tube_Radio" src="https://github.com/user-attachments/assets/ae2948de-e9c0-43a1-af48-bf51f5302a8a" />
 
 ## ✨ Features
 - **Illuminated Glass Dial (88 – 106 MHz):** Displays your custom station list with a smoothly moving red tuning needle.
@@ -22,9 +22,7 @@ A nostalgic, interactive vintage tube internet radio built in **Node-RED** using
 
 ## 🚀 Installation
 1. **Create your station list:**
-   Save `zenders.json` to your Raspberry Pi (e.g. `/home/pi/zenders.json` or `/home/youruser/zenders.json`):
-   ```json
-   [
+[
   { "naam": "Radio 1", "url": "https://icecast.omroep.nl/radio1-bb-mp3" },
   { "naam": "Radio 2", "url": "https://icecast.omroep.nl/radio2-bb-mp3" },
   { "naam": "3FM", "url": "https://icecast.omroep.nl/3fm-bb-mp3" },
@@ -34,9 +32,7 @@ A nostalgic, interactive vintage tube internet radio built in **Node-RED** using
   { "naam": "QMusic", "url": "https://stream.qmusic.nl/qmusic/mp3" },
   { "naam": "100NL", "url": "https://stream.100p.nl/100pctnl.mp3" },
   { "naam": "Radio 10", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO10.mp3" }
-
 ]
-
 2. Import the Flow:
 	• Download flow.json from this repository.
 	• In Node-RED, go to Menu > Import and paste the contents of flow.json.
