@@ -1,4 +1,4 @@
-[zenders.json](https://github.com/user-attachments/files/36840619/zenders.json)# node-red-vintage-tube-radio
+# node-red-vintage-tube-radio
 A retro vintage tube internet radio built with Node-RED Dashboard 2.0, featuring an illuminated 88-106 MHz dial, rotary knobs, EM84 tuning indicator, live ICY metadata, and weather display.
 
 # 📻 Node-RED Vintage Tube Radio (Dashboard 2.0)
@@ -22,17 +22,7 @@ A nostalgic, interactive vintage tube internet radio built in **Node-RED** using
 
 ## 🚀 Installation
 1. **Create your station list:**
-[
-  { "naam": "Radio 1", "url": "https://icecast.omroep.nl/radio1-bb-mp3" },
-  { "naam": "Radio 2", "url": "https://icecast.omroep.nl/radio2-bb-mp3" },
-  { "naam": "3FM", "url": "https://icecast.omroep.nl/3fm-bb-mp3" },
-  { "naam": "Omrop Fryslan", "url": "https://d3pvma9xb2775h.cloudfront.net/icecast/omropfryslan/radio.mp3" },
-  { "naam": "Sky Radio", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SKYRADIO.mp3" },
-  { "naam": "Radio 538", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO538.mp3" },
-  { "naam": "QMusic", "url": "https://stream.qmusic.nl/qmusic/mp3" },
-  { "naam": "100NL", "url": "https://stream.100p.nl/100pctnl.mp3" },
-  { "naam": "Radio 10", "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO10.mp3" }
-]
+zenders.json [zenders.json](https://github.com/user-attachments/files/36840619/zenders.json)
 2. Import the Flow:
 	• Download flow.json from this repository.
 	• In Node-RED, go to Menu > Import and paste the contents of flow.json.
